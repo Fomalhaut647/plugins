@@ -12,11 +12,14 @@
 
 | 挡住 | 放行 |
 |---|---|
-| `pkill …`、`killall …`（含 `sudo`、完整路径） | `kill <进程号>`、`kill $!`、`kill $(cat 进程号文件)` |
+| `pkill …`、`killall …`（含完整路径，`sudo`、`env`、`timeout`、`FOO=1` 等前缀，`then`、`do`、`{` 之后，`bash -c '…'`、`eval`、`trap` 里面） | `kill <进程号>`、`kill $!`、`kill $(cat 进程号文件)` |
 | `… \| xargs kill`（`ps \| grep \| xargs kill`、`pgrep \| xargs kill` 等） | `pgrep -fl`、`ps … \| grep …` 只列出来看 |
 | `kill $(pgrep …)`、`kill $(pidof …)`、`kill $(ps …)` | `kill $(lsof -ti tcp:<端口> -sTCP:LISTEN)` 按端口只停监听者 |
+| 先存变量再停：`P=$(pgrep …); kill $P`；逐个停：`for p in $(pgrep …)`、`pgrep … \| while read p` | `kill $(pgrep -P <进程号>)`、`kill $(ps -o pgid= -p <进程号>)` 这类只按进程号查的；`kill -0` 只看在不在 |
 
-只看命令所在的位置：`grep pkill 文件`、`echo "别用 pkill"` 这类只是提到这个词的不挡；ssh 到别的机器执行的（引号里的远程命令）也不挡。挡住时命令不执行，Claude 收到原因和改法。
+钩子照 shell 的语法把命令拆开，只看真正会执行的部分：引号里的文字、注释、heredoc 正文（例如多行的提交说明、写进文件的内容）只是提到这个词，不挡；同一条命令里用 heredoc 写出脚本又接着执行它的，照样看脚本内容。ssh 到别的机器执行的（引号里的远程命令）也不挡。挡住时命令不执行，Claude 收到原因和改法。
+
+看不到的：早先写好的脚本文件里的内容、Python 等别的语言里停进程的代码、把进程号先写进文件再读出来停、拼成文字再交给 `sh` 执行（`awk '{print "kill "$1}' | sh`）、函数参数里传进来的进程号。
 
 ## 安装
 
@@ -38,6 +41,8 @@ plugins/kill-guard/
 ├── hooks/
 │   ├── hooks.json        # PreToolUse，匹配 Bash
 │   └── kill_guard.py     # 判断规则和提示语
+├── tests/
+│   └── kill_guard_test.py  # 该挡和该放的用例
 ├── CLAUDE.md
 ├── README.md             # 本文件（中文）
 ├── README.en.md          # English

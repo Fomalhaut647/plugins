@@ -12,11 +12,14 @@ A Claude Code plugin with a single hook: when a Bash command Claude is about to 
 
 | Blocked | Allowed |
 |---|---|
-| `pkill …`, `killall …` (including `sudo` and full paths) | `kill <PID>`, `kill $!`, `kill $(cat pidfile)` |
+| `pkill …`, `killall …` (including full paths, prefixes such as `sudo`, `env`, `timeout` or `FOO=1`, after `then`, `do` or `{`, and inside `bash -c '…'`, `eval` or `trap`) | `kill <PID>`, `kill $!`, `kill $(cat pidfile)` |
 | `… \| xargs kill` (`ps \| grep \| xargs kill`, `pgrep \| xargs kill`, …) | `pgrep -fl`, `ps … \| grep …` to list only |
 | `kill $(pgrep …)`, `kill $(pidof …)`, `kill $(ps …)` | `kill $(lsof -ti tcp:<port> -sTCP:LISTEN)` to stop only the listener on a port |
+| Via a variable: `P=$(pgrep …); kill $P`; one by one: `for p in $(pgrep …)`, `pgrep … \| while read p` | Lookups by PID only, such as `kill $(pgrep -P <PID>)` or `kill $(ps -o pgid= -p <PID>)`; `kill -0`, which only checks existence |
 
-Only the command position counts: `grep pkill file` or `echo "don't use pkill"` merely mention the word and pass; commands run on another machine over ssh (the quoted remote command) also pass. A blocked command does not run, and Claude receives the reason and the alternatives.
+The hook splits the command by shell syntax and looks only at what would actually run. Quoted text, comments and heredoc bodies (a multi-line commit message, content written to a file) merely mention the word and pass; a script written with a heredoc and then run in the same command is still checked. Commands run on another machine over ssh (the quoted remote command) also pass. A blocked command does not run, and Claude receives the reason and the alternatives.
+
+Not covered: the content of script files written earlier, code in other languages such as Python that kills processes, PIDs saved to a file and read back, commands built as text and piped to `sh` (`awk '{print "kill "$1}' | sh`), and PIDs passed in as function arguments.
 
 ## Installation
 
@@ -38,6 +41,8 @@ plugins/kill-guard/
 ├── hooks/
 │   ├── hooks.json        # PreToolUse, matches Bash
 │   └── kill_guard.py     # rules and the message to Claude
+├── tests/
+│   └── kill_guard_test.py  # cases to block and to allow
 ├── CLAUDE.md
 ├── README.md             # Chinese
 ├── README.en.md          # this file
