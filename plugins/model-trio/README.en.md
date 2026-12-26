@@ -43,6 +43,8 @@ Say something that mentions "Codex", "Antigravity", "Gemini", or "agy", or invok
 
 The model and reasoning effort default to each CLI's own settings; name one in the conversation and Claude passes it on. When a call runs past two minutes, Claude Code moves it to the background automatically, so Claude can do other work and is notified when it finishes.
 
+When several independent jobs go out at once, questions to Gemini and Codex research and reviews run at the same time; Codex coding jobs always run one by one, so they never change files simultaneously.
+
 ## What they can touch
 
 - **Codex**: whatever your Codex settings allow, this plugin keeps it in a sandbox. Research and review are read-only; when coding it can only write the directory it was given. No network, no commits, no pushes: installing dependencies, tests that need the network, and committing are done by Claude.
@@ -56,9 +58,14 @@ The model and reasoning effort default to each CLI's own settings; name one in t
 - Antigravity is read-only: asked to write a file and to create one with a shell command, both were refused, while reading files and `git log` worked; continuing an earlier conversation worked.
 - Cancelling a call, or closing Claude Code, stops the running child process.
 
+2026-12-26, Claude Code 2.1.352, Antigravity CLI 1.6.3, Codex CLI 0.180.0-alpha.5.1:
+
+- Sent 3 Antigravity calls in one message, and 3 Codex research calls in another: in each case the 3 processes started within about a second of each other and ran at the same time, and no results were mixed up.
+- Real Codex research, review, and coding calls all work, as does continuing an earlier research session; two reviews ran in parallel, and two coding jobs ran one after the other.
+- Cancelling one of 3 parallel calls left the other two to finish normally.
+
 Not tested yet:
 
-- **A real Codex call.** Codex was not logged in on the test machine, so only the command line used to call it was checked against a stand-in program; that command line is the one already verified against the real Codex in `agent-team`.
 - What actually happens when a call moves to the background after two minutes, and when it is stopped from `/tasks`.
 
 ## Directory layout
@@ -68,7 +75,7 @@ plugins/model-trio/
 ├── .claude-plugin/
 │   └── plugin.json
 ├── .mcp.json                 # Registers the MCP server
-├── server.py                 # The MCP server: the codex and antigravity tools
+├── server.py                 # The MCP server: three Codex tools and antigravity
 ├── skills/
 │   ├── codex/SKILL.md        # What to hand to Codex and how to check what comes back
 │   └── antigravity/SKILL.md  # How to ask Antigravity for a plan or for copy changes

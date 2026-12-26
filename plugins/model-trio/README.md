@@ -43,6 +43,8 @@
 
 模型和思考强度默认用两个命令行各自的设置，对话里指定了就按你说的。调用超过两分钟时，Claude Code 会自动把它转到后台，Claude 可以先做别的，完成时会收到通知。
 
+一次交出多件互不依赖的事时，Gemini 的提问、Codex 的调研和审查会同时进行；Codex 写代码始终逐个执行，避免同时改文件。
+
 ## 它们能动什么
 
 - **Codex**：不管你的 Codex 设置是不是完全放开，这里都把它限制在沙箱里。调研和审查时只读；写代码时只能写交给它的那个目录。不联网，不提交、不推送：装依赖、要联网的测试和提交都由 Claude 做。
@@ -56,9 +58,14 @@
 - Antigravity 只读：让它写文件、用命令创建文件，都被拒绝，读文件和 `git log` 正常；续接上一次对话正常。
 - 取消调用、关闭 Claude Code 时，运行中的子进程会被停掉。
 
+2026-12-26，Claude Code 2.1.352、Antigravity 命令行 1.6.3、Codex 命令行 0.180.0-alpha.5.1：
+
+- 同一条消息里发出 3 个 Antigravity 调用、3 个 Codex 调研，各自的 3 个进程都在约 1 秒内先后启动、同时运行，结果没有串。
+- 真实的 Codex 调研、审查、写代码，以及续接上一次调研都正常；两个审查并行，两个写代码的任务逐个执行。
+- 取消 3 个并行调用中的一个，另外两个照常完成。
+
 还没测过的：
 
-- **真实的 Codex 调用**。测试时本机的 Codex 没有登录，只用替身程序核对了调用它的命令行；命令行的写法沿用 `agent-team` 里经真实 Codex 验证过的那一份。
 - 运行超过两分钟后转到后台、在 `/tasks` 里停止的实际表现。
 
 ## 目录结构
@@ -68,7 +75,7 @@ plugins/model-trio/
 ├── .claude-plugin/
 │   └── plugin.json
 ├── .mcp.json                 # 注册 MCP 服务器
-├── server.py                 # MCP 服务器：codex、antigravity 两个工具
+├── server.py                 # MCP 服务器：三个 Codex 工具和 antigravity
 ├── skills/
 │   ├── codex/SKILL.md        # 什么活交给 Codex、交回后怎么核实
 │   └── antigravity/SKILL.md  # 怎么请 Antigravity 出方案、改文案
